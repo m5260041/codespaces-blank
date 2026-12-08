@@ -1,0 +1,834 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f1ece2">
+  <title>Little Sushi Studio</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap');
+
+    :root {
+      color-scheme: light;
+      --ink: #263a36;
+      --muted: #78827a;
+      --paper: #f1ece2;
+      --white: #faf7f0;
+      --green: #567d65;
+      --green-dark: #365845;
+      --coral: #e98770;
+      --line: #e9e3d8;
+      --shadow: 0 12px 35px #39392a12;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 15px/1.5 "DM Sans", sans-serif;
+    }
+
+    button { font: inherit; }
+    .topbar {
+      height: 66px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 clamp(20px, 6vw, 88px);
+      border-bottom: 1px solid #e8e1d6;
+      background: #f5f0e6;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -.04em; }
+    .brand-mark { display: grid; place-items: center; width: 31px; height: 31px; background: #e8efe7; border-radius: 50%; font-size: 17px; }
+    .top-note { color: var(--muted); font-size: 12px; }
+
+    main { width: min(1120px, calc(100% - 40px)); margin: 39px auto 70px; }
+    .intro { text-align: center; margin-bottom: 27px; }
+    .eyebrow { color: var(--green); text-transform: uppercase; letter-spacing: .15em; font-size: 10px; font-weight: 800; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { font: 700 clamp(33px, 5vw, 47px)/1.12 "Playfair Display", Georgia, serif; letter-spacing: -.035em; margin: 7px 0 8px; }
+    .intro p { color: var(--muted); margin: 0; }
+
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: 20px; align-items: start; }
+    .panel { background: var(--white); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+    .builder { padding: 23px 24px; }
+    .section-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 17px; }
+    .section-heading h2 { font: 700 20px "Playfair Display", Georgia, serif; margin: 0; }
+    .step { color: var(--muted); font-size: 11px; }
+    .ingredient-group { padding: 14px 0; border-top: 1px solid #f0ece4; }
+    .group-title { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 9px; font-size: 12px; font-weight: 800; }
+    .group-title span { color: #929990; font-size: 10px; font-weight: 500; }
+    .options { display: flex; flex-wrap: wrap; gap: 7px; }
+    .choice {
+      background: #fcf9f3; color: #56615b; border: 1px solid #e9e6de; border-radius: 10px;
+      padding: 8px 11px; cursor: pointer; font-size: 11px; font-weight: 600; transition: .15s ease;
+    }
+    .choice:hover { border-color: #9ab19d; transform: translateY(-1px); }
+    .choice.selected { background: #edf3eb; border-color: #8eac92; color: var(--green-dark); box-shadow: inset 0 0 0 1px #8eac92; }
+    .choice .emoji { margin-right: 4px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+    .preview { margin: 9px 0 15px; padding: 12px 14px; background: #f2efe7; border-radius: 13px; display: flex; align-items: center; gap: 12px; }
+    .preview-sushi { width: 58px; height: 58px; flex: 0 0 58px; display: grid; place-items: center; }
+    .preview-sushi svg { width: 100%; height: 100%; overflow: visible; }
+    .preview-copy strong { display: block; font-size: 12px; }
+    .preview-copy small { color: var(--muted); font-size: 10px; }
+    .add-button, .submit-button {
+      width: 100%; padding: 12px 16px; border: 0; border-radius: 11px; background: var(--green); color: white;
+      font-weight: 800; font-size: 12px; cursor: pointer; transition: .18s ease;
+    }
+    .add-button:hover, .submit-button:hover { background: var(--green-dark); transform: translateY(-1px); }
+    .add-button:disabled { background: #c6cec5; cursor: not-allowed; transform: none; }
+
+    .plate-panel { padding: 22px 21px 19px; text-align: center; }
+    .plate-panel .section-heading { margin-bottom: 4px; text-align: left; }
+    .plate-panel .section-heading h2 { font-size: 19px; }
+    .piece-count { color: var(--muted); font-size: 10px; }
+    .plate {
+      position: relative; margin: 10px auto 12px; width: min(100%, 326px); aspect-ratio: 1;
+      border-radius: 50%; border: 16px solid transparent; outline: 1px solid #ded6c9;
+      background:
+        radial-gradient(ellipse at 38% 29%, #fffefb 0, #fbf8f1 35%, #f1ede4 67%, #e1dbd0 84%, #f6f3ec 100%) padding-box,
+        conic-gradient(from 220deg, #d2ccc0 0deg, #fff 42deg, #e4dfd4 91deg, #fff 146deg, #d4cec3 207deg, #fff 271deg, #e3ded3 320deg, #d2ccc0 360deg) border-box;
+      box-shadow: 0 16px 28px #35372b24, 0 4px 9px #35372b16, inset 0 2px 7px #89795820, inset 0 0 0 2px #ffffffb0;
+      display: grid; place-items: center; overflow: hidden;
+    }
+    .plate::before { content: ""; position: absolute; inset: 8px; border: 2px solid #d6cfc2; border-radius: 50%; box-shadow: 0 1px 1px #fff, inset 0 0 0 4px #ffffffaa, inset 0 2px 5px #8f816314; pointer-events: none; }
+    .plate::after { content: ""; position: absolute; inset: 23px; border: 1px solid #dcd6ca; border-radius: 50%; box-shadow: inset 0 2px 8px #8f816320, 0 1px 0 #ffffffb0; pointer-events: none; }
+    .plate-center { position: absolute; z-index: 1; width: 132px; height: 68px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+    .condiment-bowl { display: block; width: 66px; height: 68px; flex: 0 0 66px; overflow: visible; }
+    .plate-piece {
+      position: absolute; width: 66px; height: 66px; border: 0; padding: 0; background: transparent;
+      z-index: 2; display: grid; place-items: center; cursor: pointer; transition: transform .15s ease;
+    }
+    .plate-piece:hover { transform: scale(1.09); }
+    .plate-piece svg { width: 100%; height: 100%; overflow: visible; }
+    .garnish { position: absolute; font-size: 23px; opacity: .8; pointer-events: none; }
+    .plate-tip { color: var(--muted); font-size: 10px; margin: 0 0 12px; }
+    .submit-button { background: var(--coral); }
+    .submit-button:hover { background: #d67560; }
+    .empty-prompt-overlay { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 24px; background: #1d2b2799; backdrop-filter: blur(5px); animation: prompt-fade-in .2s ease-out both; }
+    .empty-prompt-overlay[hidden] { display: none; }
+    .empty-prompt-card { width: min(100%, 430px); padding: 30px 28px 26px; border: 1px solid #e8dccb; border-radius: 22px; background: var(--white); box-shadow: 0 24px 70px #171d1970; text-align: center; animation: prompt-pop .28s cubic-bezier(.2,.8,.2,1) both; }
+    .empty-prompt-icon { width: 70px; height: 70px; display: grid; place-items: center; margin: 0 auto 15px; border-radius: 50%; background: #f1e9dc; box-shadow: inset 0 0 0 1px #e6d9c8; font-size: 34px; }
+    .empty-prompt-card h2 { margin: 5px 0 9px; font: 700 25px/1.2 "Playfair Display", Georgia, serif; }
+    .empty-prompt-card p { margin: 0; color: var(--muted); font-size: 13px; }
+    .empty-prompt-card .eyebrow { color: #a56d4e; }
+    .empty-prompt-button { margin-top: 21px; padding: 11px 19px; border: 0; border-radius: 10px; background: var(--green); color: white; font-size: 12px; font-weight: 800; cursor: pointer; transition: background .18s ease, transform .18s ease; }
+    .empty-prompt-button:hover { background: var(--green-dark); transform: translateY(-1px); }
+    .empty-prompt-button:focus-visible { outline: 3px solid #e5a56b; outline-offset: 3px; }
+    @keyframes prompt-fade-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes prompt-pop { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .clear-button { margin-top: 10px; padding: 5px 10px; border: 0; background: none; color: #888d84; font-size: 10px; cursor: pointer; text-decoration: underline; }
+    .clear-button:hover { color: #a34f42; }
+
+    .results { margin-top: 22px; padding: 25px; display: none; }
+    .results.visible { display: block; }
+    .results-head { text-align: center; margin-bottom: 19px; }
+    .results-head h2 { font: 700 26px "Playfair Display", Georgia, serif; margin: 4px 0; }
+    .results-head p { color: var(--muted); font-size: 12px; margin: 0; }
+    .platter-reveal { position: fixed; z-index: 1000; inset: 0; width: 100%; height: 100vh; height: 100dvh; max-width: none; margin: 0; padding: 28px 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow-y: auto; background: #192824ed; backdrop-filter: blur(9px); text-align: center; }
+    .platter-reveal[hidden] { display: none; }
+    .platter-reveal .eyebrow { color: #b7d1bd; }
+    .platter-reveal h3 { margin: 5px 0 7px; color: #fffaf0; font: 700 clamp(23px, 4vw, 30px) "Playfair Display", Georgia, serif; }
+    .platter-reveal > p { margin: 0; color: #e4e9e1; font-size: 13px; }
+    .cloche-scene { position: relative; width: min(100%, 440px); height: min(58vh, 390px); min-height: 290px; margin: 8px auto 0; }
+    .reveal-dish { position: absolute; z-index: 1; bottom: 4px; left: 50%; width: min(74vw, 340px); margin: 0; transform: translateX(-50%); }
+    .reveal-condiments { transform: scale(.55); }
+    .reveal-piece { position: absolute; z-index: 2; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+    .reveal-piece svg { display: block; width: 100%; height: 100%; }
+    .serving-cloche { position: absolute; z-index: 3; bottom: 38px; left: 50%; width: min(96vw, 380px); height: auto; overflow: visible; transform: translateX(-50%); filter: drop-shadow(0 14px 12px #080f0c66); }
+    .serving-cloche.lifted { animation: cloche-lift 3.4s cubic-bezier(.35,.03,.35,1) forwards; }
+    @keyframes cloche-lift {
+      0% { transform: translate(-50%, 0) rotate(0); opacity: 1; }
+      27% { transform: translate(-50%, 0) rotate(0); opacity: 1; }
+      70% { transform: translate(-51%, -155px) rotate(-5deg); opacity: .98; }
+      100% { transform: translate(-56%, -245px) rotate(-13deg); opacity: .08; }
+    }
+    .reveal-continue { margin-top: 12px; padding: 12px 19px; border: 0; border-radius: 10px; background: #e98770; color: white; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 5px 16px #08130e55; transition: background .18s ease, transform .18s ease; }
+    .reveal-continue:hover { background: #d67560; transform: translateY(-1px); }
+    .reveal-continue:focus-visible { outline: 3px solid #e5a56b; outline-offset: 3px; }
+    .verdict-stage { max-width: 550px; margin: 0 auto; text-align: center; }
+    .verdict-stage[hidden] { display: none; }
+    .curtain { padding: 29px 18px; border: 1px solid #eadfce; border-radius: 18px; background: radial-gradient(ellipse at top, #f8f1e4, #f1ece1 73%); box-shadow: inset 0 -5px 0 #e7dfd1; }
+    .curtain-seal { width: 66px; height: 66px; margin: 0 auto 13px; display: grid; place-items: center; border-radius: 50%; background: #faf7f0; box-shadow: 0 3px 14px #44352618; font-size: 35px; }
+    .curtain h3 { margin: 0 0 5px; font: 700 21px "Playfair Display", Georgia, serif; }
+    .curtain p { margin: 0; color: var(--muted); font-size: 11px; }
+    .judge-card { margin: 17px auto 0; padding: 21px 23px; border: 1px solid #e8dfd1; border-radius: 15px; background: #faf7f0; text-align: left; box-shadow: 0 9px 22px #40332810; }
+    .judge-card.reveal { animation: verdict-arrives .55s cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes verdict-arrives { from { opacity: 0; transform: translateY(19px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .judge-person { display: flex; align-items: center; gap: 12px; margin-bottom: 15px; }
+    .judge-avatar { width: 49px; height: 49px; display: grid; place-items: center; background: #f4e9dc; border-radius: 50%; font-size: 26px; }
+    .judge-person strong { display: block; font: 700 17px "Playfair Display", Georgia, serif; }
+    .judge-person small { color: var(--muted); font-size: 10px; }
+    .judge-scores { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .judge-score { padding: 11px 12px; border: 1px solid #eee9df; border-radius: 10px; background: #f5f1e8; }
+    .judge-score span { display: block; color: var(--muted); font-size: 9px; }
+    .judge-score b { display: block; margin-top: 1px; color: var(--green-dark); font-size: 24px; }
+    .judge-quote { margin: 15px 0 0; padding: 12px 14px; border-left: 3px solid #e3b585; background: #f2eee5; color: #56615b; font: italic 13px/1.65 "Playfair Display", Georgia, serif; }
+    .verdict-progress { margin: 13px 0 0; color: var(--muted); font-size: 10px; }
+    .verdict-button { margin-top: 17px; padding: 12px 20px; border: 0; border-radius: 10px; background: var(--green); color: white; font-size: 12px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 12px #36584525; transition: .18s ease; }
+    .verdict-button:hover { transform: translateY(-2px); background: var(--green-dark); }
+    .verdict-button:focus-visible, .choice:focus-visible, .plate-piece:focus-visible { outline: 3px solid #e5a56b; outline-offset: 3px; }
+    .verdict-history { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-top: 16px; }
+    .history-stamp { padding: 6px 10px; border: 1px solid #e5e9df; border-radius: 999px; background: #f4f7f0; color: var(--green-dark); font-size: 9px; }
+    .new-round { display: block; margin: 18px auto 0; padding: 9px 16px; background: #edf3eb; border: 1px solid #dce8da; border-radius: 9px; color: var(--green-dark); font-size: 11px; font-weight: 700; cursor: pointer; }
+    .new-round:hover { background: #e2eddf; }
+    .new-round[hidden], .judge-card[hidden] { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+
+    @media (max-width: 760px) {
+      main { margin-top: 28px; }
+      .workspace { grid-template-columns: 1fr; }
+      .plate-panel { order: -1; }
+      .plate { width: min(72vw, 290px); }
+      .builder { padding: 20px; }
+      .cloche-scene { height: min(58vh, 340px); }
+      .judge-card { padding: 14px; }
+      .judge-scores { gap: 6px; }
+      .judge-score { padding: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">🍣</span> little sushi studio</div>
+    <span class="top-note">a tiny kitchen, three big opinions</span>
+  </header>
+
+  <main>
+    <section class="intro">
+      <div class="eyebrow">your little sushi kitchen</div>
+      <h1>Make a plate worth tasting.</h1>
+      <p>Build your sushi, arrange your platter, and see what the chefs think.</p>
+    </section>
+
+    <section class="workspace" aria-label="Sushi builder">
+      <div class="panel builder">
+        <div class="section-heading">
+          <h2>Make a sushi piece</h2>
+          <span class="step" id="step-label">1 filling selected</span>
+        </div>
+        <div id="ingredient-controls"></div>
+        <div class="preview">
+          <div class="preview-sushi" id="preview-emoji">🍣</div>
+          <div class="preview-copy">
+            <strong id="preview-name">Salmon maki</strong>
+            <small id="preview-description">Salmon · sushi rice · nori · sesame</small>
+          </div>
+        </div>
+        <button class="add-button" id="add-piece">＋ Add this piece to your platter</button>
+      </div>
+
+      <aside class="panel plate-panel">
+        <div class="section-heading">
+          <h2>Your platter</h2>
+          <span class="piece-count" id="piece-count">0 / 8 pieces</span>
+        </div>
+        <div class="plate" id="plate" aria-label="Your sushi platter">
+          <span class="garnish" style="top:20%;left:20%">🌿</span>
+          <span class="garnish" style="bottom:20%;right:19%">🌸</span>
+          <div class="plate-center" role="group" aria-label="Separate bowls of soy sauce and pickled ginger">
+            <svg class="condiment-bowl" viewBox="0 0 100 100" role="img" aria-label="Bowl of soy sauce">
+              <defs>
+                <linearGradient id="bowl-glaze" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d9d4c9"/></linearGradient>
+                <radialGradient id="soy-glaze" cx=".35" cy=".2"><stop stop-color="#704b31"/><stop offset="1" stop-color="#392317"/></radialGradient>
+              </defs>
+              <ellipse cx="50" cy="73" rx="33" ry="7" fill="#584632" opacity=".14"/>
+              <path d="M17 38 Q21 69 50 71 Q79 69 83 38Z" fill="url(#bowl-glaze)" stroke="#d3cdc1" stroke-width="2"/>
+              <ellipse cx="50" cy="38" rx="34" ry="22" fill="#f3f0e9" stroke="#cec8bb" stroke-width="2"/>
+              <ellipse cx="50" cy="38" rx="26" ry="15" fill="url(#soy-glaze)"/>
+              <path d="M33 35 Q43 30 55 35 T72 33" fill="none" stroke="#98714b" stroke-width="2" opacity=".7"/>
+              <text x="50" y="91" text-anchor="middle" fill="#77766d" font-size="7" font-family="sans-serif" font-weight="700">SOY SAUCE</text>
+            </svg>
+            <svg class="condiment-bowl" viewBox="0 0 100 100" role="img" aria-label="Separate bowl of ginger pieces">
+              <ellipse cx="50" cy="73" rx="33" ry="7" fill="#584632" opacity=".14"/>
+              <path d="M17 38 Q21 69 50 71 Q79 69 83 38Z" fill="#e9e5db" stroke="#d3cdc1" stroke-width="2"/>
+              <ellipse cx="50" cy="38" rx="34" ry="22" fill="#f5f2eb" stroke="#cec8bb" stroke-width="2"/>
+              <ellipse cx="50" cy="38" rx="26" ry="15" fill="#f9edcd"/>
+              <path d="M27 34 Q33 27 40 33 L36 43 Q30 44 27 34Z" fill="#f5d894" stroke="#e5c27b" stroke-width="1"/>
+              <path d="M39 29 Q45 23 51 30 L48 40 Q43 42 39 29Z" fill="#ffebae" stroke="#e7c982" stroke-width="1"/>
+              <path d="M50 34 Q58 27 64 34 L60 44 Q54 45 50 34Z" fill="#efd18b" stroke="#d9b866" stroke-width="1"/>
+              <path d="M62 31 Q68 27 73 33 L70 41 Q65 43 62 31Z" fill="#f8dfa1" stroke="#e5c27b" stroke-width="1"/>
+              <text x="50" y="91" text-anchor="middle" fill="#77766d" font-size="7" font-family="sans-serif" font-weight="700">GINGER</text>
+            </svg>
+          </div>
+        </div>
+        <p class="plate-tip">Two little bowls for the middle · tap a sushi piece to remove it.</p>
+        <button class="submit-button" id="submit-plate">Send it to the judges →</button>
+        <button class="clear-button" id="clear-plate">Clear platter</button>
+      </aside>
+    </section>
+
+    <section class="panel results" id="results">
+      <div class="results-head">
+        <div class="eyebrow">the tasting begins</div>
+        <h2>Three chefs. One very quiet kitchen.</h2>
+        <p>First, enjoy the grand reveal. Then meet the chefs for their verdicts.</p>
+      </div>
+      <section class="platter-reveal" id="platter-reveal" role="dialog" aria-modal="true" aria-labelledby="reveal-title" aria-describedby="reveal-copy" tabindex="-1" hidden>
+        <div class="eyebrow">the grand reveal</div>
+        <h3 id="reveal-title">And now... your masterpiece!</h3>
+        <p id="reveal-copy">A little drumroll for the platter you just made.</p>
+        <div class="cloche-scene">
+          <div class="plate reveal-dish" id="reveal-dish" role="img"></div>
+          <svg class="serving-cloche" id="serving-cloche" viewBox="0 0 260 210" role="img" aria-label="A glass cloche covering the platter">
+            <defs>
+              <linearGradient id="cloche-glass" x1="0" y1="0" x2="1" y2="1">
+                <stop stop-color="#fff" stop-opacity=".85"/>
+                <stop offset=".42" stop-color="#eff6f2" stop-opacity=".38"/>
+                <stop offset="1" stop-color="#c5d5d0" stop-opacity=".64"/>
+              </linearGradient>
+              <linearGradient id="cloche-knob" x1="0" y1="0" x2="1" y2="1">
+                <stop stop-color="#fffdf7"/>
+                <stop offset="1" stop-color="#c7c0b3"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="130" cy="187" rx="104" ry="11" fill="#43534d" opacity=".14"/>
+            <path d="M25 174 C31 103 68 43 130 34 C192 43 229 103 235 174Z" fill="url(#cloche-glass)" stroke="#d3dfda" stroke-width="2.5"/>
+            <path d="M48 143 C59 93 86 57 115 47" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".76"/>
+            <path d="M25 172 Q130 163 235 172 L234 180 Q130 190 26 180Z" fill="#e9eee9" fill-opacity=".72" stroke="#bdc9c4" stroke-width="2"/>
+            <ellipse cx="130" cy="175" rx="104" ry="10" fill="none" stroke="#fff" stroke-width="2" opacity=".8"/>
+            <path d="M121 35 L121 26 Q121 20 130 20 Q139 20 139 26 L139 35Z" fill="url(#cloche-knob)" stroke="#c7c0b3" stroke-width="1.5"/>
+            <ellipse cx="130" cy="18" rx="16" ry="8" fill="url(#cloche-knob)" stroke="#c7c0b3" stroke-width="1.5"/>
+            <ellipse cx="125" cy="16" rx="7" ry="2.5" fill="#fff" opacity=".82"/>
+          </svg>
+        </div>
+        <button class="reveal-continue" id="continue-to-judges" hidden>Continue to the chef ratings →</button>
+      </section>
+      <div class="verdict-stage" id="verdict-stage" hidden>
+        <div class="curtain" id="judge-curtain">
+          <div class="curtain-seal" aria-hidden="true">🔔</div>
+          <h3 id="curtain-title">The chefs are taking their seats...</h3>
+          <p id="curtain-copy">Your platter is under the spotlight. Ready for the first verdict?</p>
+        </div>
+        <article class="judge-card" id="judge-spotlight" hidden></article>
+        <div class="verdict-history" id="verdict-history" aria-label="Revealed chef verdicts"></div>
+        <p class="verdict-progress" id="verdict-progress">No verdicts revealed yet</p>
+        <button class="verdict-button" id="next-verdict">Ring the bell for the first chef →</button>
+        <p class="sr-only" id="verdict-announcement" role="status" aria-live="polite" aria-atomic="true"></p>
+      </div>
+      <button class="new-round" id="new-round" hidden>Make another platter</button>
+    </section>
+  </main>
+
+  <div class="empty-prompt-overlay" id="empty-plate-prompt" hidden>
+    <section class="empty-prompt-card" role="alertdialog" aria-modal="true" aria-labelledby="empty-prompt-title" aria-describedby="empty-prompt-copy">
+      <div class="empty-prompt-icon" aria-hidden="true">🍽️</div>
+      <div class="eyebrow">a note from chef marcel</div>
+      <h2 id="empty-prompt-title">The platter is playing hide-and-seek!</h2>
+      <p id="empty-prompt-copy">Chef Marcel lifts the cloche and finds… absolutely nothing. Very mysterious. Roll at least one piece so the judges have something to taste!</p>
+      <button class="empty-prompt-button" id="dismiss-empty-prompt">Okay, let me roll →</button>
+    </section>
+  </div>
+
+  <script>
+    const ingredients = [
+      { key: "style", label: "Choose your style", hint: "pick one", options: [
+        { name: "Maki roll", emoji: "🍣", color: "#f0d4b8" },
+        { name: "Nigiri", emoji: "🍣", color: "#f4d8c4" },
+        { name: "Hand roll", emoji: "🌯", color: "#d9dfbd" },
+        { name: "Inside-out roll", emoji: "🍣", color: "#f0d4b8" },
+        { name: "Fried roll", emoji: "🍤", color: "#e9bd73" }
+      ]},
+      { key: "rice", label: "Your rice", hint: "the cozy base", options: [
+        { name: "Sushi rice", emoji: "🍚", color: "#f2e5cf" },
+        { name: "Brown rice", emoji: "🌾", color: "#e5d1ae" },
+        { name: "Crispy rice", emoji: "✨", color: "#eecb91" }
+      ]},
+      { key: "filling", label: "Choose your fillings", hint: "choose one or more", options: [
+        { name: "Salmon", emoji: "🐟", color: "#f3b49a" },
+        { name: "Tuna", emoji: "🐟", color: "#e98e83" },
+        { name: "Avocado", emoji: "🥑", color: "#c5d49e" },
+        { name: "Cucumber", emoji: "🥒", color: "#c0d5a2" },
+        { name: "Shrimp", emoji: "🍤", color: "#f4ba9e" },
+        { name: "Crab", emoji: "🦀", color: "#e88d79" },
+        { name: "Yellowtail", emoji: "🐟", color: "#edc991" },
+        { name: "Eel", emoji: "🐟", color: "#a88972" },
+        { name: "Scallop", emoji: "🐚", color: "#f3d9ba" },
+        { name: "Tamago", emoji: "🍳", color: "#f2cd71" },
+        { name: "Sweet potato", emoji: "🍠", color: "#c58d76" }
+      ]},
+      { key: "topping", label: "Add a topping", hint: "a little finishing touch", options: [
+        { name: "Sesame", emoji: "✨", color: "#f1dfaa" },
+        { name: "Tobiko", emoji: "🟠", color: "#edab76" },
+        { name: "Green onion", emoji: "🌿", color: "#b6cba3" },
+        { name: "Wasabi", emoji: "💚", color: "#b5ce8c" },
+        { name: "Masago", emoji: "🟠", color: "#ef9a64" },
+        { name: "Pickled ginger", emoji: "🫚", color: "#efc1bd" },
+        { name: "Tempura crunch", emoji: "🍤", color: "#e5ad68" },
+        { name: "Nori flakes", emoji: "🌿", color: "#78966a" },
+        { name: "Furikake", emoji: "🌾", color: "#c5a873" },
+        { name: "None", emoji: "·", color: "#f1eee6" }
+      ]},
+      { key: "sauce", label: "Finish with a sauce", hint: "drizzle or dip", options: [
+        { name: "Spicy mayo", emoji: "🌶️", color: "#e98367" },
+        { name: "Eel glaze", emoji: "🤎", color: "#754331" },
+        { name: "Ponzu", emoji: "🍋", color: "#d4a842" },
+        { name: "Teriyaki", emoji: "🍯", color: "#85502c" },
+        { name: "Sweet chili", emoji: "🌶️", color: "#d95643" },
+        { name: "Miso mayo", emoji: "🥣", color: "#d9ab70" },
+        { name: "Chili oil", emoji: "🫙", color: "#ac3927" },
+        { name: "Yuzu ponzu", emoji: "🍊", color: "#d8bc61" },
+        { name: "Sesame dressing", emoji: "🥜", color: "#c49658" },
+        { name: "Unagi sauce", emoji: "🍶", color: "#754331" },
+        { name: "None", emoji: "·", color: "#f1eee6" }
+      ]}
+    ];
+
+    const selected = { style: 0, rice: 0, filling: [0], topping: 0, sauce: 10 };
+    const platter = [];
+    let activeVerdict = -1;
+    let currentVerdicts = [];
+    let emptyJokeIndex = -1;
+    const emptyPlatterJokes = [
+      {
+        title: "The platter is playing hide-and-seek!",
+        copy: "Chef Marcel lifts the cloche and finds… absolutely nothing. Very mysterious. Roll at least one piece so the judges have something to taste!"
+      },
+      {
+        title: "A five-star plate of… plate.",
+        copy: "Chef Marcel gives the invisible sushi 10/10 for being exquisitely empty. Add at least one real roll before the judges review the table."
+      },
+      {
+        title: "Breaking: sushi mysteriously missing!",
+        copy: "Chef Mimi was expecting a bite, not a breeze. Make at least one sushi piece, then ring the judging bell."
+      },
+      {
+        title: "Chef Lin's report: zero pieces detected.",
+        copy: "The math is clear: an empty platter has no flavor. Add at least one roll before submitting."
+      },
+      {
+        title: "The judges ordered sushi, not an optical illusion.",
+        copy: "Chef Marcel squints at the platter. Still nothing! Roll a piece or two so there's actually something to rate."
+      }
+    ];
+    const controlRoot = document.getElementById("ingredient-controls");
+
+    function renderControls() {
+      controlRoot.innerHTML = ingredients.map(group => `
+        <div class="ingredient-group">
+          <div class="group-title">${group.label}<span>${group.hint}</span></div>
+          <div class="options">
+            ${group.options.map((option, index) => {
+              const isSelected = group.key === "filling"
+                ? selected.filling.includes(index)
+                : selected[group.key] === index;
+              return `
+              <button class="choice ${isSelected ? "selected" : ""}"
+                data-key="${group.key}" data-index="${index}" aria-pressed="${isSelected}">
+                <span class="emoji">${option.emoji}</span>${option.name}
+              </button>`;
+            }).join("")}
+          </div>
+        </div>`).join("");
+      controlRoot.querySelectorAll(".choice").forEach(button => {
+        button.addEventListener("click", () => {
+          const key = button.dataset.key;
+          const index = Number(button.dataset.index);
+          if (key === "filling") {
+            if (selected.filling.includes(index)) {
+              if (selected.filling.length === 1) return;
+              selected.filling = selected.filling.filter(item => item !== index);
+            } else {
+              selected.filling = [...selected.filling, index];
+            }
+          } else {
+            selected[key] = index;
+          }
+          renderControls();
+          renderPreview();
+        });
+      });
+    }
+
+    function getPiece() {
+      return Object.fromEntries(ingredients.map(group => [
+        group.key,
+        group.key === "filling"
+          ? selected.filling.map(index => group.options[index])
+          : group.options[selected[group.key]]
+      ]));
+    }
+
+    function sushiArtwork(piece) {
+      const style = piece.style.name;
+      const fillings = piece.filling;
+      const filling = fillings[0].color;
+      const topping = piece.topping.name;
+      const sauceColors = {
+        "Spicy mayo": "#e87858",
+        "Eel glaze": "#633522",
+        "Ponzu": "#d2a637",
+        "Teriyaki": "#75452b",
+        "Sweet chili": "#c94637",
+        "Miso mayo": "#c79a5e",
+        "Chili oil": "#a73526",
+        "Yuzu ponzu": "#c3a83b",
+        "Sesame dressing": "#b88a4e",
+        "Unagi sauce": "#633522"
+      };
+      const sauce = sauceColors[piece.sauce.name];
+      const fishShape = "M22 51 Q27 31 48 30 Q72 30 80 50 Q70 58 51 58 Q32 58 22 51Z";
+      const artId = `sushi-fish-${sushiArtwork.nextId++}`;
+      let body;
+      if (style === "Nigiri") {
+        body = `<ellipse cx="50" cy="64" rx="33" ry="19" fill="#e8dcc5"/>
+          <ellipse cx="50" cy="59" rx="31" ry="17" fill="url(#rice)"/>
+          <g clip-path="url(#${artId})">
+            ${fillings.map((item, index) => `<path d="M${index * 100 / fillings.length} 20 h${100 / fillings.length} v60 h-${100 / fillings.length}Z" fill="${item.color}"/>`).join("")}
+          </g>
+          <path d="${fishShape}" fill="none" stroke="#d48d70" stroke-width="1.5"/>
+          <path d="M30 46 Q46 35 68 42" fill="none" stroke="#fff4e9" stroke-width="3" stroke-linecap="round" opacity=".6"/>`;
+      } else if (style === "Hand roll") {
+        body = `<path d="M18 29 Q50 12 82 29 L64 85 Q50 92 36 85Z" fill="#173c2c" stroke="#102b20" stroke-width="2"/>
+          <path d="M23 31 Q50 18 77 31 L67 51 Q50 43 33 51Z" fill="url(#rice)"/>
+          <path d="M32 50 Q50 43 68 51 L62 64 Q50 59 38 64Z" fill="${filling}"/>
+          <path d="M37 68 Q50 64 63 68 L59 81 Q50 86 41 81Z" fill="#1e4732"/>
+          <path d="M29 33 Q49 23 69 32" fill="none" stroke="#fff" stroke-width="2" opacity=".45"/>`;
+      } else {
+        let layers;
+        if (style === "Inside-out roll") {
+          layers = `<circle cx="50" cy="48" r="37" fill="url(#rice)" stroke="#d7c8ac" stroke-width="1.5"/>
+            <circle cx="50" cy="48" r="27" fill="#183d2d"/>
+            <circle cx="50" cy="48" r="20" fill="#f3e5cd"/>
+          ${fillingMarkup(fillings, 50, 48, 13)}
+            <circle cx="50" cy="48" r="5" fill="#f5d695"/>`;
+        } else if (style === "Fried roll") {
+          layers = `<circle cx="50" cy="48" r="37" fill="url(#crust)" stroke="#b97632" stroke-width="2"/>
+            <circle cx="50" cy="48" r="28" fill="url(#rice)"/>
+            <circle cx="50" cy="48" r="20" fill="#183d2d"/>
+          ${fillingMarkup(fillings, 50, 48, 13)}
+            <circle cx="50" cy="48" r="5" fill="#f5d695"/>`;
+        } else {
+          layers = `<circle cx="50" cy="48" r="37" fill="#173c2c" stroke="#102b20" stroke-width="2"/>
+            <circle cx="50" cy="48" r="29" fill="url(#rice)"/>
+            <circle cx="50" cy="48" r="18" fill="#183d2d"/>
+          ${fillingMarkup(fillings, 50, 48, 13)}
+            <circle cx="50" cy="48" r="5" fill="#f5d695"/>`;
+        }
+        const seeds = style === "Inside-out roll"
+          ? `<g fill="#c59b5d">
+              <ellipse cx="35" cy="16" rx="2.1" ry="1.1" transform="rotate(-35 35 16)"/><ellipse cx="49" cy="12" rx="2" ry="1.1"/>
+              <ellipse cx="65" cy="17" rx="2.1" ry="1.1" transform="rotate(35 65 17)"/><ellipse cx="81" cy="31" rx="2" ry="1.1" transform="rotate(60 81 31)"/>
+              <ellipse cx="86" cy="50" rx="2" ry="1.1"/><ellipse cx="77" cy="70" rx="2.1" ry="1.1" transform="rotate(-40 77 70)"/>
+              <ellipse cx="62" cy="83" rx="2" ry="1.1"/><ellipse cx="39" cy="84" rx="2" ry="1.1" transform="rotate(30 39 84)"/>
+              <ellipse cx="19" cy="65" rx="2" ry="1.1" transform="rotate(-50 19 65)"/><ellipse cx="14" cy="43" rx="2" ry="1.1"/>
+            </g>`
+          : "";
+        const crunch = style === "Fried roll"
+          ? `<g fill="#f8d891" opacity=".9"><circle cx="26" cy="28" r="2"/><circle cx="69" cy="18" r="1.7"/><circle cx="83" cy="48" r="2"/><circle cx="66" cy="78" r="2"/><circle cx="23" cy="68" r="1.7"/><circle cx="16" cy="48" r="1.4"/></g>`
+          : "";
+        body = `<ellipse cx="50" cy="88" rx="30" ry="5" fill="#473c2c" opacity=".18"/>${layers}${seeds}${crunch}
+          <path d="M29 26 Q38 16 50 15" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".42"/>`;
+      }
+
+      let garnish = "";
+      if (topping === "Sesame") garnish = `<g fill="#fff5d8"><ellipse cx="35" cy="34" rx="2.2" ry="1.2" transform="rotate(30 35 34)"/><ellipse cx="68" cy="35" rx="2" ry="1.2" transform="rotate(-25 68 35)"/><ellipse cx="62" cy="62" rx="2" ry="1.2"/><ellipse cx="38" cy="61" rx="2" ry="1.2" transform="rotate(30 38 61)"/></g>`;
+      if (topping === "Tobiko") garnish = `<g fill="#f47e38"><circle cx="39" cy="42" r="2.4"/><circle cx="61" cy="39" r="2.2"/><circle cx="58" cy="58" r="2.1"/><circle cx="42" cy="57" r="2.3"/></g>`;
+      if (topping === "Green onion") garnish = `<g fill="#5c8a4c"><circle cx="38" cy="39" r="2.3"/><circle cx="62" cy="43" r="2.1"/><circle cx="57" cy="60" r="2.2"/><circle cx="40" cy="59" r="2"/></g>`;
+      if (topping === "Wasabi") garnish = `<ellipse cx="72" cy="71" rx="7" ry="4" fill="#a5bd67" transform="rotate(-25 72 71)"/>`;
+      if (topping === "Masago") garnish = `<g fill="#f47e38"><circle cx="32" cy="40" r="1.8"/><circle cx="39" cy="36" r="1.7"/><circle cx="46" cy="39" r="1.8"/><circle cx="58" cy="36" r="1.7"/><circle cx="66" cy="41" r="1.8"/><circle cx="36" cy="57" r="1.7"/><circle cx="46" cy="61" r="1.8"/><circle cx="60" cy="58" r="1.7"/><circle cx="67" cy="53" r="1.8"/></g>`;
+      if (topping === "Pickled ginger") garnish = `<path d="M66 61 Q72 52 77 57 Q78 62 70 68 Q66 69 66 61Z M57 67 Q61 60 66 63 Q68 67 61 72 Q57 72 57 67Z" fill="#efc1bd" stroke="#d99d99" stroke-width="1"/>`;
+      if (topping === "Tempura crunch") garnish = `<g fill="#ce8b45"><path d="M32 37l5-3 3 4-5 3z"/><path d="M57 35l5-2 3 4-5 3z"/><path d="M39 57l4-3 4 4-5 3z"/><path d="M62 57l5-3 3 4-5 4z"/><circle cx="49" cy="40" r="2"/></g>`;
+      if (topping === "Nori flakes") garnish = `<g fill="#31593e"><path d="M33 38l9-4-3 7-8 2z"/><path d="M59 37l8 2-5 5-7-2z"/><path d="M39 57l8-2-2 6-8 1z"/><path d="M57 58l8-5 1 6-7 4z"/></g>`;
+      if (topping === "Furikake") garnish = `<g><circle cx="34" cy="39" r="1.8" fill="#f8e6bb"/><circle cx="41" cy="36" r="1.5" fill="#4d754d"/><circle cx="47" cy="41" r="1.8" fill="#e28c54"/><circle cx="59" cy="36" r="1.6" fill="#f8e6bb"/><circle cx="66" cy="42" r="1.8" fill="#4d754d"/><circle cx="39" cy="57" r="1.7" fill="#e28c54"/><circle cx="50" cy="60" r="1.6" fill="#f8e6bb"/><circle cx="61" cy="56" r="1.8" fill="#4d754d"/></g>`;
+      const drizzle = sauce
+        ? `<path d="M23 40 Q39 31 51 40 T77 39 M25 51 Q40 43 53 51 T75 50" fill="none" stroke="${sauce}" stroke-width="4" stroke-linecap="round" opacity=".88"/>`
+        : "";
+      return `<svg viewBox="0 0 100 100" role="img" aria-label="${fillings.map(item => item.name).join(" and ")} ${style.toLowerCase()} with ${piece.sauce.name.toLowerCase()}">
+        <defs>
+          <radialGradient id="rice" cx="38%" cy="28%"><stop stop-color="#fffdf5"/><stop offset="1" stop-color="#e9dcc4"/></radialGradient>
+          <linearGradient id="crust" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8d892"/><stop offset=".55" stop-color="#d99445"/><stop offset="1" stop-color="#b96e30"/></linearGradient>
+          <clipPath id="${artId}"><path d="${fishShape}"/></clipPath>
+        </defs>
+        ${body}${garnish}${drizzle}
+      </svg>`;
+    }
+
+    sushiArtwork.nextId = 0;
+
+    function fillingMarkup(fillings, cx, cy, radius) {
+      if (fillings.length === 1) return `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="${fillings[0].color}"/>`;
+      return fillings.map((filling, index) => {
+        const start = index * Math.PI * 2 / fillings.length - Math.PI / 2;
+        const end = (index + 1) * Math.PI * 2 / fillings.length - Math.PI / 2;
+        const x1 = cx + radius * Math.cos(start);
+        const y1 = cy + radius * Math.sin(start);
+        const x2 = cx + radius * Math.cos(end);
+        const y2 = cy + radius * Math.sin(end);
+        const largeArc = end - start > Math.PI ? 1 : 0;
+        return `<path d="M${cx} ${cy} L${x1} ${y1} A${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2}Z" fill="${filling.color}" stroke="#f3e5cd" stroke-width=".7"/>`;
+      }).join("");
+    }
+
+    function renderPreview() {
+      const piece = getPiece();
+      const fillingNames = piece.filling.map(item => item.name);
+      document.getElementById("preview-emoji").innerHTML = sushiArtwork(piece);
+      const styleName = piece.style.name.replace(/ roll$/i, "").toLowerCase();
+      document.getElementById("preview-name").textContent = `${fillingNames.join(" + ")} ${styleName}`;
+      document.getElementById("preview-description").textContent =
+        `${piece.rice.name} · ${piece.topping.name === "None" ? "no topping" : piece.topping.name} · ${piece.sauce.name === "None" ? "no sauce" : piece.sauce.name}`;
+      document.getElementById("step-label").textContent =
+        `${fillingNames.length} filling${fillingNames.length === 1 ? "" : "s"} selected`;
+    }
+
+    function renderPlate(preserveResults = false) {
+      const plate = document.getElementById("plate");
+      plate.querySelectorAll(".plate-piece").forEach(piece => piece.remove());
+      platter.forEach((piece, index) => {
+        const angle = (Math.PI * 2 * index / 8) - Math.PI / 2;
+        const radius = 33;
+        const node = document.createElement("button");
+        node.className = "plate-piece";
+        node.type = "button";
+        node.title = `Remove ${piece.filling.map(item => item.name).join(" and ")} ${piece.style.name.toLowerCase()}`;
+        node.setAttribute("aria-label", node.title);
+        node.style.left = `calc(50% + ${Math.cos(angle) * radius}% - 33px)`;
+        node.style.top = `calc(50% + ${Math.sin(angle) * radius}% - 33px)`;
+        node.innerHTML = sushiArtwork(piece);
+        node.addEventListener("click", () => { platter.splice(index, 1); renderPlate(); });
+        plate.appendChild(node);
+      });
+      document.getElementById("piece-count").textContent = `${platter.length} / 8 pieces`;
+      document.getElementById("add-piece").disabled = platter.length >= 8;
+      if (!preserveResults) {
+        document.getElementById("results").classList.remove("visible");
+        document.getElementById("new-round").hidden = true;
+      }
+    }
+
+    function resetIngredients() {
+      selected.style = 0;
+      selected.rice = 0;
+      selected.filling = [0];
+      selected.topping = 0;
+      selected.sauce = 10;
+      renderControls();
+      renderPreview();
+    }
+
+    function scorePlatter() {
+      const allFillings = platter.flatMap(piece => piece.filling);
+      const uniqueFillings = new Set(allFillings.map(filling => filling.name)).size;
+      const uniqueStyles = new Set(platter.map(piece => piece.style.name)).size;
+      const hasColor = new Set(allFillings.map(filling => filling.color)).size;
+      const topped = platter.filter(piece => piece.topping.name !== "None").length;
+      const sauced = platter.filter(piece => piece.sauce.name !== "None").length;
+      const crispy = platter.filter(piece => piece.rice.name === "Crispy rice").length;
+      const balance = Math.max(0, 10 - Math.abs(platter.length - 6) * 1.2);
+      const appearance = Math.min(9, Math.round(2.2 + uniqueFillings * .36 + uniqueStyles * .52 + Math.min(hasColor, 4) * .28 + balance * .14));
+      const taste = Math.min(9, Math.round(3 + uniqueFillings * .32 + Math.min(topped, 4) * .2 + Math.min(sauced, 4) * .2 + (platter.length >= 3 ? .8 : 0) + (crispy > 0 && crispy < platter.length ? .4 : 0)));
+      return { appearance, taste, uniqueFillings, uniqueStyles, topped, sauced };
+    }
+
+    function chefFeedback(chef, scores) {
+      if (chef.type === "judgy") {
+        const look = scores.appearance >= 8 ? "Well, the colors are doing their job." : "A garnish and a little breathing room would help the presentation.";
+        const taste = scores.taste >= 8 ? "The flavors are surprisingly well considered." : "The bites need more contrast; right now the choices feel a little safe.";
+        return `${look} ${taste}`;
+      }
+      if (chef.type === "sweet") {
+        const look = scores.appearance >= 8 ? "What a lovely little plate — I can tell you made it with care!" : "Such a sweet start! A few more colors would make this plate sing.";
+        const taste = scores.taste >= 8 ? "Every bite sounds like a tiny hug." : "I'd happily try every piece, especially with a lovely sauce!";
+        return `${look} ${taste}`;
+      }
+      const look = `${scores.uniqueStyles} style${scores.uniqueStyles === 1 ? "" : "s"} and ${scores.uniqueFillings} filling${scores.uniqueFillings === 1 ? "" : "s"} give the platter ${scores.appearance >= 7 ? "good" : "modest"} visual variety.`;
+      const taste = `${scores.topped} topped piece${scores.topped === 1 ? "" : "s"}, ${scores.sauced} sauced, across ${platter.length} bite${platter.length === 1 ? "" : "s"} make for a ${scores.taste >= 7 ? "balanced" : "straightforward"} tasting.`;
+      return `${look} ${taste}`;
+    }
+
+    function renderJudge(verdict) {
+      return `<div class="judge-person"><span class="judge-avatar" aria-hidden="true">${verdict.chef.emoji}</span><div><strong>${verdict.chef.name}</strong><small>${verdict.chef.role}</small></div></div>
+        <div class="judge-scores">
+          <div class="judge-score"><span>Platter appearance</span><b>${verdict.appearance}<small>/10</small></b></div>
+          <div class="judge-score"><span>Sushi on its own</span><b>${verdict.taste}<small>/10</small></b></div>
+        </div>
+        <blockquote class="judge-quote">“${verdict.comment}”</blockquote>`;
+    }
+
+    function renderPlatterReveal() {
+      const dish = document.getElementById("reveal-dish");
+      dish.querySelectorAll(".reveal-piece, .reveal-condiments").forEach(item => item.remove());
+      const center = document.getElementById("plate").querySelector(".plate-center").cloneNode(true);
+      center.classList.add("reveal-condiments");
+      center.setAttribute("aria-hidden", "true");
+      dish.appendChild(center);
+
+      platter.forEach((piece, index) => {
+        const angle = (Math.PI * 2 * index / 8) - Math.PI / 2;
+        const node = document.createElement("div");
+        node.className = "reveal-piece";
+        node.style.left = `calc(50% + ${Math.cos(angle) * 33}%)`;
+        node.style.top = `calc(50% + ${Math.sin(angle) * 33}%)`;
+        node.innerHTML = sushiArtwork(piece);
+        dish.appendChild(node);
+      });
+
+      const pieces = platter.map(piece => `${piece.filling.map(item => item.name).join(" and ")} ${piece.style.name.toLowerCase()}`);
+      dish.setAttribute("aria-label", `Your finished platter: ${pieces.join(", ")}, with separate bowls of soy sauce and ginger.`);
+    }
+
+    function finishPlatterReveal() {
+      document.getElementById("reveal-title").textContent = "Ta-da! Your platter is served.";
+      document.getElementById("reveal-copy").textContent = "Take a look at your finished sushi. Continue whenever you’re ready.";
+      const button = document.getElementById("continue-to-judges");
+      button.hidden = false;
+      button.focus();
+    }
+
+    function revealNextVerdict() {
+      if (activeVerdict >= currentVerdicts.length - 1) return;
+      activeVerdict += 1;
+      const verdict = currentVerdicts[activeVerdict];
+      const spotlight = document.getElementById("judge-spotlight");
+      spotlight.innerHTML = renderJudge(verdict);
+      spotlight.hidden = false;
+      spotlight.className = "judge-card reveal";
+      spotlight.scrollIntoView({ behavior: "smooth", block: "center" });
+
+      document.getElementById("judge-curtain").querySelector(".curtain-seal").textContent = verdict.chef.emoji;
+      document.getElementById("curtain-title").textContent = `${verdict.chef.name} delivers the verdict!`;
+      document.getElementById("curtain-copy").textContent = "The kitchen holds its breath...";
+      document.getElementById("verdict-progress").textContent = `Verdict ${activeVerdict + 1} of ${currentVerdicts.length}`;
+      document.getElementById("verdict-announcement").textContent =
+        `${verdict.chef.name}, ${verdict.chef.role}: platter appearance ${verdict.appearance} out of 10; sushi on its own ${verdict.taste} out of 10. ${verdict.comment}`;
+
+      const history = currentVerdicts.slice(0, activeVerdict);
+      document.getElementById("verdict-history").innerHTML = history.map(previous =>
+        `<span class="history-stamp">${previous.chef.name}: ${previous.appearance}/10 looks · ${previous.taste}/10 taste</span>`
+      ).join("");
+
+      const next = currentVerdicts[activeVerdict + 1];
+      const button = document.getElementById("next-verdict");
+      if (next) {
+        button.textContent = `Now, hear ${next.chef.name}'s verdict →`;
+      } else {
+        button.textContent = "All verdicts are in!";
+        button.disabled = true;
+        document.getElementById("curtain-title").textContent = "The final verdict is in!";
+        document.getElementById("curtain-copy").textContent = "The chefs have spoken. Your sushi legend begins.";
+        platter.length = 0;
+        renderPlate(true);
+        document.getElementById("new-round").hidden = false;
+      }
+    }
+
+    function showResults() {
+      if (platter.length === 0) {
+        emptyJokeIndex = (emptyJokeIndex + 1) % emptyPlatterJokes.length;
+        const joke = emptyPlatterJokes[emptyJokeIndex];
+        const prompt = document.getElementById("empty-plate-prompt");
+        document.getElementById("empty-prompt-title").textContent = joke.title;
+        document.getElementById("empty-prompt-copy").textContent = joke.copy;
+        prompt.hidden = false;
+        document.getElementById("dismiss-empty-prompt").focus();
+        return;
+      }
+      const scores = scorePlatter();
+      const chefs = [
+        { name: "Chef Marcel", role: "The very judgy one", emoji: "🧐", type: "judgy", adjust: [-2, -1] },
+        { name: "Chef Mimi", role: "The sweetheart", emoji: "🥰", type: "sweet", adjust: [1, 1] },
+        { name: "Chef Lin", role: "The objective one", emoji: "🧑‍🍳", type: "objective", adjust: [0, 0] }
+      ];
+      currentVerdicts = chefs.map(chef => {
+        const appearance = Math.max(1, Math.min(10, scores.appearance + chef.adjust[0]));
+        const taste = Math.max(1, Math.min(10, scores.taste + chef.adjust[1]));
+        const chefScores = { ...scores, appearance, taste };
+        return { chef, appearance, taste, comment: chefFeedback(chef, chefScores) };
+      });
+      activeVerdict = -1;
+      document.getElementById("judge-spotlight").hidden = true;
+      document.getElementById("judge-curtain").querySelector(".curtain-seal").textContent = "🔔";
+      document.getElementById("curtain-title").textContent = "The chefs are taking their seats...";
+      document.getElementById("curtain-copy").textContent = "Your platter is under the spotlight. Ready for the first verdict?";
+      document.getElementById("verdict-progress").textContent = "No verdicts revealed yet";
+      document.getElementById("verdict-history").innerHTML = "";
+      document.getElementById("verdict-announcement").textContent = "";
+      renderPlatterReveal();
+      document.getElementById("verdict-stage").hidden = true;
+      document.getElementById("platter-reveal").hidden = false;
+      document.getElementById("reveal-title").textContent = "And now... your masterpiece!";
+      document.getElementById("reveal-copy").textContent = "A little drumroll for the platter you just made.";
+      document.getElementById("continue-to-judges").hidden = true;
+      const cloche = document.getElementById("serving-cloche");
+      cloche.classList.remove("lifted");
+      void cloche.offsetWidth;
+      cloche.classList.add("lifted");
+      const button = document.getElementById("next-verdict");
+      button.textContent = `Reveal ${currentVerdicts[0].chef.name}'s verdict →`;
+      button.disabled = false;
+      document.getElementById("new-round").hidden = true;
+      const results = document.getElementById("results");
+      results.classList.add("visible");
+      results.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      document.getElementById("platter-reveal").focus();
+    }
+
+    document.getElementById("add-piece").addEventListener("click", () => {
+      if (platter.length < 8) {
+        platter.push(getPiece());
+        resetIngredients();
+        renderPlate();
+      }
+    });
+    function dismissEmptyPrompt() {
+      document.getElementById("empty-plate-prompt").hidden = true;
+      const firstChoice = controlRoot.querySelector(".choice");
+      if (firstChoice) firstChoice.focus();
+    }
+
+    document.getElementById("dismiss-empty-prompt").addEventListener("click", dismissEmptyPrompt);
+    document.getElementById("empty-plate-prompt").addEventListener("click", event => {
+      if (event.target === event.currentTarget) dismissEmptyPrompt();
+    });
+    document.addEventListener("keydown", event => {
+      const reveal = document.getElementById("platter-reveal");
+      if (!reveal.hidden) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          finishPlatterReveal();
+        } else if (event.key === "Tab") {
+          event.preventDefault();
+          const continueButton = document.getElementById("continue-to-judges");
+          (continueButton.hidden ? reveal : continueButton).focus();
+        }
+        return;
+      }
+      const prompt = document.getElementById("empty-plate-prompt");
+      if (prompt.hidden) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        dismissEmptyPrompt();
+      } else if (event.key === "Tab") {
+        event.preventDefault();
+        document.getElementById("dismiss-empty-prompt").focus();
+      }
+    });
+    document.getElementById("submit-plate").addEventListener("click", showResults);
+    document.getElementById("serving-cloche").addEventListener("animationend", event => {
+      if (event.animationName === "cloche-lift") finishPlatterReveal();
+    });
+    document.getElementById("continue-to-judges").addEventListener("click", () => {
+      document.getElementById("platter-reveal").hidden = true;
+      document.getElementById("verdict-stage").hidden = false;
+      document.getElementById("next-verdict").focus();
+    });
+    document.getElementById("next-verdict").addEventListener("click", revealNextVerdict);
+    document.getElementById("clear-plate").addEventListener("click", () => { platter.length = 0; renderPlate(); });
+    document.getElementById("new-round").addEventListener("click", () => {
+      platter.length = 0;
+      renderPlate();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    renderControls();
+    renderPreview();
+    renderPlate();
+  </script>
+</body>
+</html>
